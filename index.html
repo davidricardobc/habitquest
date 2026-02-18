@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HabitQuest — David</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0a0a1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  .container { max-width: 420px; width: 100%; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 1.6em;
+    color: #ffd700;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+  }
+  .header .subtitle { color: #888; font-size: 0.85em; margin-top: 4px; }
+
+  /* Player Card */
+  .player-card {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .player-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,215,0,0.03) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .player-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .player-name { font-size: 1.3em; font-weight: 700; }
+  .player-title { color: #ffd700; font-size: 0.8em; margin-top: 2px; }
+  .player-level {
+    background: #ffd700;
+    color: #0a0a1a;
+    font-weight: 800;
+    font-size: 0.9em;
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+
+  /* Bars */
+  .bar-container { margin-bottom: 12px; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8em;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .bar-track {
+    height: 20px;
+    background: #1a1a2e;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #2a2a4a;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.8s ease, background 0.5s ease;
+  }
+  .bar-hp .bar-fill {
+    background: linear-gradient(90deg, #ff4444, #ff6b6b);
+    box-shadow: 0 0 10px rgba(255, 68, 68, 0.4);
+  }
+  .bar-hp.critical .bar-fill {
+    background: linear-gradient(90deg, #ff0000, #ff4444);
+    animation: pulse 1s infinite;
+  }
+  .bar-xp .bar-fill {
+    background: linear-gradient(90deg, #4488ff, #44bbff);
+    box-shadow: 0 0 10px rgba(68, 136, 255, 0.4);
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* Stats */
+  .stats {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 12px;
+  }
+  .stat { text-align: center; }
+  .stat-value { font-size: 1.4em; font-weight: 800; }
+  .stat-label { font-size: 0.7em; color: #888; text-transform: uppercase; }
+  .streak-value { color: #ff6b35; }
+
+  /* Habits */
+  .habits-title {
+    font-size: 1.1em;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #ccc;
+  }
+  .habit {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    user-select: none;
+  }
+  .habit:hover { border-color: #4488ff; transform: translateY(-1px); }
+  .habit.done {
+    border-color: #44ff88;
+    background: linear-gradient(135deg, #1a2e1a 0%, #1a2e22 100%);
+  }
+  .habit-emoji { font-size: 1.8em; }
+  .habit-info { flex: 1; }
+  .habit-name { font-weight: 700; font-size: 1em; }
+  .habit-desc { font-size: 0.75em; color: #888; margin-top: 2px; }
+  .habit-xp { font-size: 0.75em; color: #4488ff; font-weight: 600; }
+  .habit-check {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2em;
+    transition: all 0.3s ease;
+  }
+  .habit.done .habit-check {
+    border-color: #44ff88;
+    background: #44ff88;
+    color: #0a0a1a;
+  }
+
+  /* Level Up Animation */
+  .level-up-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  .level-up-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .level-up-box {
+    text-align: center;
+    animation: scaleIn 0.5s ease;
+  }
+  .level-up-box h2 {
+    font-size: 2.5em;
+    color: #ffd700;
+    text-shadow: 0 0 30px rgba(255,215,0,0.5);
+  }
+  .level-up-box p { color: #ccc; margin-top: 8px; font-size: 1.1em; }
+  @keyframes scaleIn {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* Today */
+  .today-banner {
+    text-align: center;
+    color: #666;
+    font-size: 0.8em;
+    margin-bottom: 16px;
+  }
+
+  /* Death */
+  .death-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(10,0,0,0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  .death-overlay.show { opacity: 1; pointer-events: auto; }
+  .death-overlay h2 { font-size: 2em; color: #ff4444; margin-bottom: 8px; }
+  .death-overlay p { color: #888; margin-bottom: 20px; }
+  .btn-revive {
+    background: #ff4444;
+    color: white;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 8px;
+    font-size: 1em;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  /* Floating XP */
+  .xp-float {
+    position: fixed;
+    color: #4488ff;
+    font-weight: 800;
+    font-size: 1.2em;
+    pointer-events: none;
+    animation: floatUp 1.5s ease forwards;
+    z-index: 50;
+    text-shadow: 0 0 10px rgba(68,136,255,0.5);
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-60px); }
+  }
+
+  .history { margin-top: 24px; }
+  .history-title { font-size: 0.9em; color: #666; margin-bottom: 8px; }
+  .history-day {
+    font-size: 0.75em;
+    color: #555;
+    padding: 6px 0;
+    border-bottom: 1px solid #1a1a2e;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>⚔️ HabitQuest</h1>
+    <div class="subtitle">Tu vida es el juego</div>
+  </div>
+
+  <div class="today-banner" id="todayBanner"></div>
+
+  <div class="player-card">
+    <div class="player-top">
+      <div>
+        <div class="player-name" id="playerName">David</div>
+        <div class="player-title" id="playerTitle">Novato</div>
+      </div>
+      <div class="player-level" id="playerLevel">LVL 1</div>
+    </div>
+
+    <div class="bar-container bar-hp" id="hpBar">
+      <div class="bar-label">
+        <span>❤️ HP</span>
+        <span id="hpText">100 / 100</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="hpFill" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <div class="bar-container bar-xp">
+      <div class="bar-label">
+        <span>⚡ XP</span>
+        <span id="xpText">0 / 100</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="xpFill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value streak-value" id="streakVal">🔥 0</div>
+        <div class="stat-label">Racha</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="totalDays">0</div>
+        <div class="stat-label">Días jugados</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="totalHabits">0</div>
+        <div class="stat-label">Hábitos hechos</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="habits-title">Misiones de hoy</div>
+  <div id="habitsList"></div>
+
+  <div class="history" id="historySection">
+    <div class="history-title">📜 Historial reciente</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<div class="level-up-overlay" id="levelUpOverlay">
+  <div class="level-up-box">
+    <h2>⬆️ LEVEL UP!</h2>
+    <p id="levelUpText">Nivel 2 alcanzado</p>
+  </div>
+</div>
+
+<div class="death-overlay" id="deathOverlay">
+  <h2>💀 HAS CAÍDO</h2>
+  <p>Tu vida llegó a 0. Pero todo guerrero puede renacer.</p>
+  <button class="btn-revive" onclick="revive()">🔄 Renacer (Nivel -1)</button>
+</div>
+
+<script>
+const TITLES = [
+  [1, "Novato"], [3, "Aprendiz"], [5, "Guerrero"], [8, "Campeón"],
+  [12, "Maestro"], [16, "Leyenda"], [20, "Vikingo Inmortal"], [25, "Sol Radiante"]
+];
+
+const STORAGE_KEY = 'habitquest_data';
+
+function getToday() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function loadData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) return JSON.parse(saved);
+  return {
+    player: { name: "David", level: 1, xp: 0, xpToNext: 100, hp: 100, maxHp: 100, streak: 0, title: "Novato" },
+    habits: [
+      { id: "exercise", name: "Ejercicio", emoji: "🏋️", xp: 25, hpLoss: 10, description: "10 min mínimo" },
+      { id: "tools", name: "Herramientas/AI", emoji: "🛠️", xp: 25, hpLoss: 10, description: "20 min con Ser o AI" },
+      { id: "learn", name: "Aprender", emoji: "📖", xp: 20, hpLoss: 5, description: "Audible, video, lo que sea" }
+    ],
+    log: [],
+    todayCompleted: {}
+  };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function processNewDay(data) {
+  const today = getToday();
+  const lastEntry = data.log[data.log.length - 1];
+
+  if (lastEntry && lastEntry.date !== today) {
+    // Check if yesterday was completed
+    const allDone = data.habits.every(h => lastEntry.completed && lastEntry.completed.includes(h.id));
+    if (!allDone && lastEntry.date) {
+      // Missed habits damage
+      const missed = data.habits.filter(h => !(lastEntry.completed && lastEntry.completed.includes(h.id)));
+      missed.forEach(h => {
+        data.player.hp = Math.max(0, data.player.hp - h.hpLoss);
+      });
+      if (allDone === false) {
+        data.player.streak = 0;
+      }
+    }
+  }
+
+  if (!data.todayCompleted || data.todayCompleted._date !== today) {
+    data.todayCompleted = { _date: today };
+  }
+  return data;
+}
+
+let data = loadData();
+data = processNewDay(data);
+saveData(data);
+
+function getTitle(level) {
+  let title = "Novato";
+  for (const [lvl, t] of TITLES) {
+    if (level >= lvl) title = t;
+  }
+  return title;
+}
+
+function render() {
+  const p = data.player;
+  document.getElementById('playerName').textContent = p.name;
+  document.getElementById('playerTitle').textContent = `✨ ${p.title}`;
+  document.getElementById('playerLevel').textContent = `LVL ${p.level}`;
+  document.getElementById('hpText').textContent = `${p.hp} / ${p.maxHp}`;
+  document.getElementById('hpFill').style.width = `${(p.hp / p.maxHp) * 100}%`;
+  document.getElementById('xpText').textContent = `${p.xp} / ${p.xpToNext}`;
+  document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
+  document.getElementById('streakVal').textContent = `🔥 ${p.streak}`;
+
+  const hpBar = document.getElementById('hpBar');
+  hpBar.classList.toggle('critical', p.hp <= 25);
+
+  // Total stats
+  const totalDays = new Set(data.log.map(l => l.date)).size;
+  const totalHabits = data.log.reduce((sum, l) => sum + (l.completed ? l.completed.length : 0), 0);
+  document.getElementById('totalDays').textContent = totalDays;
+  document.getElementById('totalHabits').textContent = totalHabits;
+
+  // Today
+  const today = getToday();
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const d = new Date();
+  document.getElementById('todayBanner').textContent = `${days[d.getDay()]} — ${today}`;
+
+  // Habits
+  const list = document.getElementById('habitsList');
+  list.innerHTML = '';
+  data.habits.forEach(h => {
+    const done = data.todayCompleted[h.id] === true;
+    const div = document.createElement('div');
+    div.className = `habit ${done ? 'done' : ''}`;
+    div.innerHTML = `
+      <div class="habit-emoji">${h.emoji}</div>
+      <div class="habit-info">
+        <div class="habit-name">${h.name}</div>
+        <div class="habit-desc">${h.description}</div>
+        <div class="habit-xp">+${h.xp} XP</div>
+      </div>
+      <div class="habit-check">${done ? '✓' : ''}</div>
+    `;
+    if (!done) {
+      div.onclick = (e) => completeHabit(h, e);
+    }
+    list.appendChild(div);
+  });
+
+  // History
+  const historyList = document.getElementById('historyList');
+  historyList.innerHTML = '';
+  const recentLogs = data.log.slice(-7).reverse();
+  recentLogs.forEach(entry => {
+    const div = document.createElement('div');
+    div.className = 'history-day';
+    const emojis = (entry.completed || []).map(id => {
+      const h = data.habits.find(x => x.id === id);
+      return h ? h.emoji : '';
+    }).join(' ');
+    div.innerHTML = `<span>${entry.date}</span><span>${emojis || '❌'}</span>`;
+    historyList.appendChild(div);
+  });
+
+  // Death check
+  if (p.hp <= 0) {
+    document.getElementById('deathOverlay').classList.add('show');
+  }
+}
+
+function completeHabit(habit, event) {
+  if (data.player.hp <= 0) return;
+
+  data.todayCompleted[habit.id] = true;
+  data.player.xp += habit.xp;
+
+  // Heal a bit
+  data.player.hp = Math.min(data.player.maxHp, data.player.hp + 5);
+
+  // Float XP
+  const float = document.createElement('div');
+  float.className = 'xp-float';
+  float.textContent = `+${habit.xp} XP`;
+  float.style.left = `${event.clientX}px`;
+  float.style.top = `${event.clientY}px`;
+  document.body.appendChild(float);
+  setTimeout(() => float.remove(), 1500);
+
+  // Check level up
+  if (data.player.xp >= data.player.xpToNext) {
+    data.player.xp -= data.player.xpToNext;
+    data.player.level++;
+    data.player.xpToNext = Math.floor(data.player.xpToNext * 1.3);
+    data.player.maxHp += 10;
+    data.player.hp = data.player.maxHp;
+    data.player.title = getTitle(data.player.level);
+    showLevelUp(data.player.level);
+  }
+
+  // Log today
+  const today = getToday();
+  let todayLog = data.log.find(l => l.date === today);
+  if (!todayLog) {
+    todayLog = { date: today, completed: [] };
+    data.log.push(todayLog);
+  }
+  if (!todayLog.completed.includes(habit.id)) {
+    todayLog.completed.push(habit.id);
+  }
+
+  // Check if all done today
+  const allDoneToday = data.habits.every(h => data.todayCompleted[h.id]);
+  if (allDoneToday) {
+    data.player.streak++;
+    data.player.hp = Math.min(data.player.maxHp, data.player.hp + 10);
+  }
+
+  saveData(data);
+  render();
+}
+
+function showLevelUp(level) {
+  document.getElementById('levelUpText').textContent = `¡Nivel ${level} alcanzado! — ${getTitle(level)}`;
+  const overlay = document.getElementById('levelUpOverlay');
+  overlay.classList.add('show');
+  setTimeout(() => overlay.classList.remove('show'), 2500);
+}
+
+function revive() {
+  data.player.hp = Math.floor(data.player.maxHp * 0.5);
+  data.player.level = Math.max(1, data.player.level - 1);
+  data.player.streak = 0;
+  data.player.title = getTitle(data.player.level);
+  document.getElementById('deathOverlay').classList.remove('show');
+  saveData(data);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
